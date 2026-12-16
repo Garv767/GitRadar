@@ -203,6 +203,37 @@
         </section>
       </div>
 
+      <!-- Leaderboard -->
+      <section class="leaderboard-section panel hidden" id="leaderboard-section">
+        <div class="section-header">
+          <h3><i class="fa-solid fa-ranking-star"></i> Leaderboard</h3>
+          <div class="lb-filters" id="lb-filters">
+            <button class="lb-chip active" data-grade="all">All</button>
+            <button class="lb-chip" data-grade="S">S</button>
+            <button class="lb-chip" data-grade="A+">A+</button>
+            <button class="lb-chip" data-grade="A">A</button>
+            <button class="lb-chip" data-grade="B+">B+</button>
+            <button class="lb-chip" data-grade="B">B</button>
+            <button class="lb-chip" data-grade="C">C</button>
+          </div>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th class="lb-rank">#</th>
+                <th class="lb-dev">Developer</th>
+                <th class="lb-grade">Grade</th>
+                <th class="lb-sortable" data-sort="developer_score">Radar score <i class="fa-solid fa-sort"></i></th>
+                <th class="lb-sortable lb-secondary" data-sort="followers">Followers <i class="fa-solid fa-sort"></i></th>
+                <th class="lb-sortable lb-secondary" data-sort="public_repos">Repos <i class="fa-solid fa-sort"></i></th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Radar Compare modal -->
       <div id="comparison-modal" class="modal hidden">
         <div class="modal-content panel">

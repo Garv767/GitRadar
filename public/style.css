@@ -355,6 +355,48 @@ body {
 .form-control { width: 100%; background: var(--bg); border: 1px solid var(--line-2); color: var(--text); border-radius: var(--r-sm); padding: .6rem .8rem; font: inherit; font-size: .9rem; outline: none; }
 .form-control:focus { border-color: var(--peri); }
 
+/* Leaderboard */
+.leaderboard-section .section-header { margin-bottom: 1rem; flex-wrap: wrap; gap: .8rem; }
+.leaderboard-section h3 i { color: var(--amber); margin-right: .4rem; }
+.lb-filters { display: flex; gap: .35rem; flex-wrap: wrap; }
+.lb-chip {
+  font-family: var(--sans); font-size: .76rem; font-weight: 600; color: var(--text-2);
+  background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  padding: .28rem .7rem; cursor: pointer; transition: all .16s ease;
+}
+.lb-chip:hover { border-color: var(--line-2); color: var(--text); }
+.lb-chip.active { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+
+.lb-table-wrap { overflow-x: auto; scrollbar-width: thin; }
+.lb-table { width: 100%; border-collapse: collapse; font-size: .85rem; min-width: 520px; }
+.lb-table thead th {
+  text-align: left; font-size: .72rem; font-weight: 600; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .04em; padding: .6rem .7rem;
+  border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.lb-table th.lb-sortable { cursor: pointer; user-select: none; }
+.lb-table th.lb-sortable:hover { color: var(--text); }
+.lb-table th.lb-sortable i { font-size: .7rem; opacity: .5; margin-left: .2rem; }
+.lb-table th.lb-sortable.sorted i { opacity: 1; color: var(--amber); }
+.lb-table tbody tr { cursor: pointer; transition: background .14s ease; }
+.lb-table tbody tr:hover { background: var(--panel-2); }
+.lb-table tbody tr.active { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--amber); }
+.lb-table td { padding: .65rem .7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.lb-table tbody tr:last-child td { border-bottom: none; }
+
+.lb-rank { width: 44px; text-align: center; }
+.lb-rank-badge { font-family: var(--serif); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.lb-rank-badge.top1 { color: var(--amber); } .lb-rank-badge.top2 { color: var(--peri); } .lb-rank-badge.top3 { color: var(--teal); }
+.lb-dev-cell { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.lb-dev-cell img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; background: var(--panel-hi); flex: none; }
+.lb-dev-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-dev-user { font-size: .74rem; color: var(--text-3); }
+.lb-score-cell { display: flex; align-items: center; gap: .6rem; min-width: 120px; }
+.lb-score-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; }
+.lb-score-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--peri), var(--amber)); border-radius: 3px; }
+.lb-score-val { font-family: var(--serif); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.lb-num { font-variant-numeric: tabular-nums; color: var(--text-2); }
+
 /* Footer */
 .app-footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 1.2rem; font-size: .76rem; color: var(--text-3); }
 
@@ -373,10 +415,44 @@ body {
 .loading-fade { opacity: .45; pointer-events: none; transition: opacity .25s ease; }
 .hidden { display: none !important; }
 
+/* Tablet / small laptop */
+@media (max-width: 760px) {
+  .app-container { padding: 1.6rem 1.2rem 2rem; }
+  .app-header { flex-wrap: wrap; gap: .8rem; }
+  .search-bar { max-width: none; }
+  .modal { padding: 1rem; }
+  .modal-content { padding: 1.3rem; }
+}
+
+/* Hide leaderboard secondary columns before the table needs to scroll */
+@media (max-width: 620px) {
+  .lb-secondary { display: none; }
+  .lb-table { min-width: 0; }
+}
+
+/* Phones */
 @media (max-width: 560px) {
-  .app-container { padding: 1.4rem 1rem 2rem; }
-  .hero { padding: 1.8rem 1.4rem; }
+  .app-container { padding: 1.4rem 1rem 2rem; gap: 1.2rem; }
+  .hero { padding: 1.6rem 1.25rem; }
+  .hero-rings { display: none; }
   .stats-row { grid-template-columns: repeat(2, 1fr); }
-  .detail-profile-header { flex-wrap: wrap; }
+  .detail-profile-header { flex-wrap: wrap; justify-content: center; text-align: center; }
+  .detail-name-meta { flex-basis: 100%; order: 3; text-align: left; }
+  .name-row { justify-content: flex-start; }
+  #detail-bio { max-width: none; }
   .comparison-grid { grid-template-columns: 1fr; }
+  .tab-btn { padding: .6rem .75rem; font-size: .82rem; }
+  .app-footer { flex-direction: column; gap: .4rem; }
+  .verdict { font-size: .82rem; }
+  .lb-score-bar { display: none; }
+  .lb-score-cell { min-width: 0; justify-content: flex-start; }
+  .lb-score-val { text-align: left; }
+}
+
+/* Narrow phones */
+@media (max-width: 380px) {
+  .stats-row { grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .stat-card { padding: .7rem; }
+  .btn { padding: .55rem .9rem; }
+  .search-bar input { font-size: .9rem; }
 }

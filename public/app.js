@@ -14,6 +14,11 @@ let myUsername = null;
 let myAvatar = null;
 let profileCache = {};                // username -> { data, timestamp }
 
+// Leaderboard state
+let lbSort = 'developer_score';
+let lbSortDir = 'desc';
+let lbFilter = 'all';
+
 // Palette (kept in sync with style.css)
 const PALETTE = {
   amber: '#FFB85C', peri: '#7CA0FF', magenta: '#E86AA6', teal: '#43C59E',
@@ -91,6 +96,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (chip) { usernameInput.value = chip.dataset.user; analyzeProfile(chip.dataset.user); }
   });
 
+  // Leaderboard filter chips
+  document.getElementById('lb-filters').addEventListener('click', (e) => {
+    const chip = e.target.closest('.lb-chip');
+    if (!chip) return;
+    document.querySelectorAll('.lb-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    lbFilter = chip.dataset.grade;
+    renderLeaderboard();
+  });
+
+  // Leaderboard sortable headers
+  document.querySelectorAll('.lb-sortable').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (lbSort === key) lbSortDir = lbSortDir === 'desc' ? 'asc' : 'desc';
+      else { lbSort = key; lbSortDir = 'desc'; }
+      renderLeaderboard();
+    });
+  });
+
   closeModalBtn.addEventListener('click', () => comparisonModal.classList.add('hidden'));
   comparisonModal.addEventListener('click', (e) => { if (e.target === comparisonModal) comparisonModal.classList.add('hidden'); });
   compareBtn.addEventListener('click', showComparisonModal);
@@ -146,6 +171,7 @@ async function fetchProfiles() {
     if (!res.ok) throw new Error('Failed to fetch profiles');
     analyzedProfiles = await res.json();
     renderProfilesGrid();
+    renderLeaderboard();
   } catch (err) { console.error('Error fetching profiles:', err); }
 }
 
@@ -186,6 +212,9 @@ async function selectProfile(username) {
 function highlightActiveCard(username) {
   document.querySelectorAll('.profile-item-card').forEach(c => {
     c.classList.toggle('active', c.dataset.username === username);
+  });
+  document.querySelectorAll('.lb-table tbody tr').forEach(r => {
+    r.classList.toggle('active', r.dataset.username === username);
   });
 }
 
@@ -254,6 +283,69 @@ function updateCompareButton() {
   compareBtn.classList.toggle('hidden', selectedForComparison.length === 0);
 }
 
+// ---------------------------------------------------------------- leaderboard
+function renderLeaderboard() {
+  const section = document.getElementById('leaderboard-section');
+  const body = document.getElementById('leaderboard-body');
+  if (!section || !body) return;
+
+  if (analyzedProfiles.length === 0) { section.classList.add('hidden'); return; }
+  section.classList.remove('hidden');
+
+  // Reflect sort state on headers
+  document.querySelectorAll('.lb-sortable').forEach(th => {
+    const active = th.dataset.sort === lbSort;
+    th.classList.toggle('sorted', active);
+    const icon = th.querySelector('i');
+    if (icon) icon.className = 'fa-solid ' + (active ? (lbSortDir === 'desc' ? 'fa-sort-down' : 'fa-sort-up') : 'fa-sort');
+  });
+
+  let rows = analyzedProfiles.slice();
+  if (lbFilter !== 'all') rows = rows.filter(p => p.developer_grade === lbFilter);
+  rows.sort((a, b) => {
+    const d = (b[lbSort] || 0) - (a[lbSort] || 0);
+    return lbSortDir === 'desc' ? d : -d;
+  });
+
+  const maxScore = Math.max(1, ...analyzedProfiles.map(p => p.developer_score || 0));
+
+  body.innerHTML = '';
+  if (rows.length === 0) {
+    body.innerHTML = `<tr><td colspan="6" class="no-data" style="padding:1.5rem;">No profiles with grade ${lbFilter}.</td></tr>`;
+    return;
+  }
+
+  rows.forEach((p, i) => {
+    const rank = i + 1;
+    const pct = Math.round(((p.developer_score || 0) / maxScore) * 100);
+    const tr = document.createElement('tr');
+    tr.dataset.username = p.username;
+    if (activeProfile && activeProfile.username === p.username) tr.classList.add('active');
+    tr.addEventListener('click', () => {
+      selectProfile(p.username);
+      document.getElementById('detail-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    tr.innerHTML = `
+      <td class="lb-rank"><span class="lb-rank-badge ${rank <= 3 ? 'top' + rank : ''}">${rank}</span></td>
+      <td>
+        <div class="lb-dev-cell">
+          <img src="${p.avatar_url}" alt="">
+          <div><div class="lb-dev-name">${p.name || p.username}</div><div class="lb-dev-user">@${p.username}</div></div>
+        </div>
+      </td>
+      <td><span class="grade-tag ${gradeClass(p.developer_grade)}">${p.developer_grade}</span></td>
+      <td>
+        <div class="lb-score-cell">
+          <span class="lb-score-bar"><span style="width:${pct}%"></span></span>
+          <span class="lb-score-val">${fmt(p.developer_score)}</span>
+        </div>
+      </td>
+      <td class="lb-secondary lb-num">${fmt(p.followers)}</td>
+      <td class="lb-secondary lb-num">${fmt(p.public_repos)}</td>`;
+    body.appendChild(tr);
+  });
+}
+
 // ---------------------------------------------------------------- detail
 function displayDetails(data) {
   const p = data.profile;
@@ -292,6 +384,7 @@ function displayDetails(data) {
 
   activeSynergyUsers = data.synergy_users || [];
   renderSynergyUsersList(activeSynergyUsers);
+  highlightActiveCard(p.username);
 
   const activeTab = document.querySelector('.tab-btn.active');
   if (activeTab && activeTab.getAttribute('data-tab') === 'social-tab') {
