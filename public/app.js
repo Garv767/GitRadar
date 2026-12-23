@@ -13,6 +13,17 @@ let activeSynergyUsers = [];
 let myUsername = null;
 let myAvatar = null;
 let profileCache = {};                // username -> { data, timestamp }
+let ossCache = {};                    // cacheKey -> data
+
+const DEFAULT_OSS_PARAMS = {
+  mergedOnly: true,
+  excludeSelf: true,
+  requireLicense: false,
+  minStars: 10,
+  minPrs: 1,
+  days: 0
+};
+let ossParams = loadOssParams();
 
 // Leaderboard state
 let lbSort = 'developer_score';
@@ -76,6 +87,18 @@ function fmt(n) {
   return String(n);
 }
 function gradeClass(g) { return 'tag-' + String(g).toLowerCase().replace('+', 'p'); }
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function loadOssParams() {
+  try {
+    const raw = localStorage.getItem('gitradar_oss_params');
+    return raw ? Object.assign({}, DEFAULT_OSS_PARAMS, JSON.parse(raw)) : Object.assign({}, DEFAULT_OSS_PARAMS);
+  } catch { return Object.assign({}, DEFAULT_OSS_PARAMS); }
+}
+function saveOssParams() {
+  try { localStorage.setItem('gitradar_oss_params', JSON.stringify(ossParams)); } catch {}
+}
 function completenessPoints(p) {
   return (p.location ? 10 : 0) + (p.bio ? 10 : 0) + (p.company ? 20 : 0) + (p.blog ? 10 : 0);
 }
@@ -84,6 +107,7 @@ function completenessPoints(p) {
 document.addEventListener('DOMContentLoaded', () => {
   initAuth().then(fetchProfiles);
   setupTabs();
+  setupOssControls();
 
   searchForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -159,6 +183,9 @@ function setupTabs() {
       document.getElementById(paneId).classList.add('active');
       if (paneId === 'social-tab' && activeProfile) {
         setTimeout(() => renderSocialGraph(activeProfile.username, activeSynergyUsers), 50);
+      }
+      if (paneId === 'oss-tab' && activeProfile) {
+        checkOssContributions(activeProfile.username);
       }
     });
   });
@@ -389,6 +416,16 @@ function displayDetails(data) {
   const activeTab = document.querySelector('.tab-btn.active');
   if (activeTab && activeTab.getAttribute('data-tab') === 'social-tab') {
     setTimeout(() => renderSocialGraph(p.username, activeSynergyUsers), 50);
+  }
+  const ossBadge = document.getElementById('oss-tab-badge');
+  if (ossBadge) { ossBadge.classList.add('hidden'); ossBadge.textContent = ''; }
+  if (activeTab && activeTab.getAttribute('data-tab') === 'oss-tab') {
+    checkOssContributions(p.username);
+  } else {
+    const banner = document.getElementById('oss-status-banner');
+    const list = document.getElementById('oss-contributions-list');
+    if (banner) { banner.className = 'oss-status-banner'; banner.innerHTML = '<span class="oss-status-text">Open this tab to scan external open-source pull requests.</span>'; }
+    if (list) list.innerHTML = '';
   }
 }
 
@@ -778,4 +815,145 @@ function getAuthHeaders(headers = {}) {
   const token = localStorage.getItem('gitradar_github_token');
   if (token) headers['Authorization'] = 'Bearer ' + token;
   return headers;
+}
+
+// ---------------------------------------------------------------- open source checker
+function syncOssFormFromState() {
+  const m = document.getElementById('oss-merged-only');
+  const e = document.getElementById('oss-exclude-self');
+  const l = document.getElementById('oss-require-license');
+  const s = document.getElementById('oss-min-stars');
+  const p = document.getElementById('oss-min-prs');
+  const d = document.getElementById('oss-days');
+  if (!m) return;
+  m.checked = Boolean(ossParams.mergedOnly);
+  e.checked = Boolean(ossParams.excludeSelf);
+  l.checked = Boolean(ossParams.requireLicense);
+  s.value = ossParams.minStars;
+  p.value = ossParams.minPrs;
+  d.value = String(ossParams.days);
+}
+
+function setupOssControls() {
+  syncOssFormFromState();
+  const form = document.getElementById('oss-params-form');
+  const resetBtn = document.getElementById('oss-reset-btn');
+  if (form) {
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      ossParams = {
+        mergedOnly: document.getElementById('oss-merged-only').checked,
+        excludeSelf: document.getElementById('oss-exclude-self').checked,
+        requireLicense: document.getElementById('oss-require-license').checked,
+        minStars: Math.max(0, parseInt(document.getElementById('oss-min-stars').value || '0', 10) || 0),
+        minPrs: Math.max(1, parseInt(document.getElementById('oss-min-prs').value || '1', 10) || 1),
+        days: Math.max(0, parseInt(document.getElementById('oss-days').value || '0', 10) || 0)
+      };
+      saveOssParams();
+      if (activeProfile) checkOssContributions(activeProfile.username, true);
+    });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      ossParams = Object.assign({}, DEFAULT_OSS_PARAMS);
+      saveOssParams();
+      syncOssFormFromState();
+      if (activeProfile) checkOssContributions(activeProfile.username, true);
+    });
+  }
+}
+
+async function checkOssContributions(username, force = false) {
+  const banner = document.getElementById('oss-status-banner');
+  const list = document.getElementById('oss-contributions-list');
+  const badge = document.getElementById('oss-tab-badge');
+  if (!banner || !list) return;
+
+  const qs = new URLSearchParams({
+    mergedOnly: String(ossParams.mergedOnly),
+    excludeSelf: String(ossParams.excludeSelf),
+    requireLicense: String(ossParams.requireLicense),
+    minStars: String(ossParams.minStars),
+    minPrs: String(ossParams.minPrs),
+    days: String(ossParams.days)
+  }).toString();
+  const cacheKey = `${username.toLowerCase()}::${qs}`;
+
+  if (!force && ossCache[cacheKey]) {
+    renderOssResult(ossCache[cacheKey]);
+    return;
+  }
+
+  banner.className = 'oss-status-banner';
+  banner.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;"></div><span>Checking open-source pull requests…</span>';
+  list.innerHTML = '';
+  if (badge) badge.classList.add('hidden');
+
+  try {
+    const res = await fetch(`${API_BASE}/oss/${encodeURIComponent(username)}?${qs}`, { headers: getAuthHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to check open-source contributions');
+    ossCache[cacheKey] = data;
+    if (activeProfile && activeProfile.username === username.toLowerCase()) {
+      renderOssResult(data);
+    }
+  } catch (err) {
+    banner.className = 'oss-status-banner oss-warn';
+    banner.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i><span>${escapeHtml(err.message)}</span>`;
+  }
+}
+
+function renderOssResult(data) {
+  const banner = document.getElementById('oss-status-banner');
+  const list = document.getElementById('oss-contributions-list');
+  const badge = document.getElementById('oss-tab-badge');
+  if (!banner || !list) return;
+
+  const qualifies = Boolean(data.qualifies);
+  if (badge) {
+    badge.textContent = qualifies ? '✓' : '0';
+    badge.className = 'oss-tab-pill ' + (qualifies ? 'ok' : 'none');
+  }
+
+  banner.className = 'oss-status-banner ' + (qualifies ? 'oss-ok' : 'oss-none');
+  const scopeLabel = data.params.mergedOnly ? 'merged PRs' : 'PRs';
+  const repoLabel = data.params.excludeSelf ? 'external repos' : 'public repos';
+  banner.innerHTML = `
+    <div class="oss-status-main">
+      <i class="fa-solid ${qualifies ? 'fa-circle-check' : 'fa-circle-minus'}"></i>
+      <div>
+        <strong>${qualifies ? 'Open-source contributor' : 'No qualifying open-source contributions'}</strong>
+        <p>${data.total_qualifying_prs} qualifying ${scopeLabel} across ${data.unique_repos_count} ${repoLabel} (min ${data.params.minPrs} PRs, ${data.params.minStars}+ stars${data.params.requireLicense ? ', licensed' : ''}).</p>
+      </div>
+    </div>`;
+
+  list.innerHTML = '';
+  if (!data.contributions || data.contributions.length === 0) {
+    list.innerHTML = `<div class="no-data"><i class="fa-solid fa-code-pull-request"></i><p>No pull requests matched the active open-source criteria.</p></div>`;
+    return;
+  }
+
+  data.contributions.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'repo-item-row oss-pr-row';
+    const dt = c.created_at ? new Date(c.created_at).toLocaleDateString() : '';
+    const stateTag = c.merged ? '<span class="oss-badge merged">Merged</span>' : `<span class="oss-badge">${escapeHtml(c.state)}</span>`;
+    const licenseTag = c.repo_license ? `<span class="oss-badge license">${escapeHtml(c.repo_license)}</span>` : '';
+    row.innerHTML = `
+      <div class="oss-pr-left">
+        <a href="${escapeHtml(c.html_url)}" target="_blank" rel="noopener" class="repo-name-link">
+          <i class="fa-solid fa-code-pull-request"></i>
+          <span>${escapeHtml(c.title)}</span>
+        </a>
+        <div class="oss-pr-meta">
+          <a href="${escapeHtml(c.repo_url)}" target="_blank" rel="noopener">${escapeHtml(c.repo_full_name)}</a>
+          <span><i class="fa-solid fa-star"></i> ${fmt(c.repo_stars)}</span>
+          <span>${escapeHtml(c.repo_language)}</span>
+          ${licenseTag}
+          ${stateTag}
+          ${dt ? `<span>${escapeHtml(dt)}</span>` : ''}
+        </div>
+      </div>`;
+    list.appendChild(row);
+  });
 }

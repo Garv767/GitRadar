@@ -151,6 +151,7 @@
                 <button class="tab-btn" data-tab="repos-tab">Top repos</button>
                 <button class="tab-btn" data-tab="scorecard-tab">Scorecard</button>
                 <button class="tab-btn" data-tab="social-tab">Social web</button>
+                <button class="tab-btn" data-tab="oss-tab">Open Source <span id="oss-tab-badge" class="oss-tab-pill hidden"></span></button>
               </div>
 
               <div class="tab-body">
@@ -196,6 +197,56 @@
                     <h5 class="block-title" data-tooltip="Links form on a shared repository name (100) or a direct follow (150); shared languages are a tiebreaker (5 each).">Synergy nodes</h5>
                     <div id="synergy-users-list" class="repo-list"></div>
                   </div>
+                </div>
+
+                <!-- Open Source Contributions -->
+                <div class="tab-pane" id="oss-tab">
+                  <div id="oss-status-banner" class="oss-status-banner">
+                    <span class="oss-status-text">Open this tab to scan external open-source pull requests.</span>
+                  </div>
+
+                  <form id="oss-params-form" class="oss-params-card">
+                    <div class="oss-params-header">
+                      <h5><i class="fa-solid fa-sliders"></i> Open-source definition parameters</h5>
+                      <div class="oss-params-actions">
+                        <button type="button" id="oss-reset-btn" class="btn btn-ghost btn-sm">Reset defaults</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Apply &amp; Re-check</button>
+                      </div>
+                    </div>
+                    <div class="oss-params-grid">
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-merged-only" checked>
+                        <span>Merged PRs only</span>
+                      </label>
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-exclude-self" checked>
+                        <span>Exclude own repos</span>
+                      </label>
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-require-license">
+                        <span>Require repo license</span>
+                      </label>
+                      <label class="oss-field">
+                        <span>Min repo stars</span>
+                        <input type="number" id="oss-min-stars" min="0" step="1" value="10">
+                      </label>
+                      <label class="oss-field">
+                        <span>Min qualifying PRs</span>
+                        <input type="number" id="oss-min-prs" min="1" step="1" value="1">
+                      </label>
+                      <label class="oss-field">
+                        <span>Timeframe</span>
+                        <select id="oss-days">
+                          <option value="0">All time</option>
+                          <option value="180">Last 6 months</option>
+                          <option value="365">Last 1 year</option>
+                          <option value="730">Last 2 years</option>
+                        </select>
+                      </label>
+                    </div>
+                  </form>
+
+                  <div id="oss-contributions-list" class="repo-list"></div>
                 </div>
               </div>
             </div>

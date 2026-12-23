@@ -313,6 +313,38 @@ body {
 #socialGraphCanvas { width: 100%; height: 400px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r); display: block; }
 .canvas-caption { font-size: .74rem; color: var(--text-3); text-align: center; margin-top: .6rem; }
 
+/* Open Source Contributions */
+.oss-tab-pill { display: inline-flex; align-items: center; justify-content: center; margin-left: .35rem; padding: .08rem .42rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+.oss-tab-pill.ok { background: rgba(67, 197, 158, .18); color: var(--teal); }
+.oss-tab-pill.none { background: var(--panel-2); color: var(--text-3); }
+.oss-status-banner { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); margin-bottom: 1rem; font-size: .86rem; color: var(--text-2); }
+.oss-status-banner.oss-ok { border-color: rgba(67, 197, 158, .45); background: rgba(67, 197, 158, .08); color: var(--text); }
+.oss-status-banner.oss-ok i { color: var(--teal); font-size: 1.15rem; }
+.oss-status-banner.oss-none { border-color: var(--line-2); }
+.oss-status-banner.oss-warn { border-color: rgba(255, 107, 130, .45); background: rgba(255, 107, 130, .08); color: var(--danger); }
+.oss-status-main { display: flex; align-items: flex-start; gap: .75rem; }
+.oss-status-main strong { display: block; font-size: .92rem; }
+.oss-status-main p { font-size: .78rem; color: var(--text-2); margin-top: .18rem; }
+
+.oss-params-card { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: .9rem 1rem; margin-bottom: 1rem; }
+.oss-params-header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.oss-params-header h5 { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); display: flex; align-items: center; gap: .45rem; }
+.oss-params-actions { display: flex; gap: .5rem; }
+.oss-params-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem .9rem; align-items: end; }
+@media (max-width: 640px) { .oss-params-grid { grid-template-columns: 1fr 1fr; } }
+.oss-check-label { display: flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--text-2); cursor: pointer; padding: .35rem 0; }
+.oss-check-label input { accent-color: var(--amber); width: 15px; height: 15px; }
+.oss-field { display: flex; flex-direction: column; gap: .3rem; font-size: .74rem; color: var(--text-3); }
+.oss-field input, .oss-field select { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: .4rem .55rem; font-family: var(--sans); font-size: .82rem; }
+.oss-pr-row { flex-direction: column; align-items: flex-start; gap: .35rem; }
+.oss-pr-left { width: 100%; min-width: 0; }
+.oss-pr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: .32rem; font-size: .74rem; color: var(--text-3); }
+.oss-pr-meta a { color: var(--peri); text-decoration: none; font-weight: 500; }
+.oss-pr-meta a:hover { text-decoration: underline; }
+.oss-badge { padding: .1rem .45rem; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: .68rem; color: var(--text-2); }
+.oss-badge.merged { background: rgba(67, 197, 158, .15); border-color: rgba(67, 197, 158, .4); color: var(--teal); }
+.oss-badge.license { color: var(--amber); border-color: rgba(255, 184, 92, .35); }
+
 /* Modal */
 .modal { position: fixed; inset: 0; background: rgba(5, 5, 14, .74); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.5rem; }
 .modal-content { width: 100%; max-width: 880px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--line-2); }
