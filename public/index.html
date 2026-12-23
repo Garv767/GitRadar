@@ -3,125 +3,126 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Git Radar - Premium GitHub Profile Analyzer</title>
-  <!-- Google Fonts: Outfit -->
+  <title>GitRadar — Developer Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-  <!-- Chart.js for data visualization -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- CSS Stylesheet -->
   <link rel="stylesheet" href="style.css">
-  <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="icon" type="image/png" href="gitradar-logo.png">
 </head>
 <body>
+  <div class="app-container">
 
-  <!-- Background Decorative Dials -->
-  <div class="blob blob-purple"></div>
-  <div class="blob blob-cyan"></div>
-
-  <div class="app-container"> 
-    <!-- Header Section -->
-    <header class="app-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <div class="logo">
-        <img src="gitradar-logo.png" alt="Git Radar Logo" style="width: 38px; height: 38px; border-radius: 50%; margin-right: 0.75rem;">
-        <span>Git <span class="gradient-text">Radar</span></span>
-      </div>
+    <!-- Header -->
+    <header class="app-header">
+      <a class="logo" href="/">
+        <span class="logo-mark"></span>
+        <span>Git<b>Radar</b></span>
+      </a>
       <div class="auth-section" id="auth-section">
-        <button id="login-btn" class="btn btn-secondary btn-sm"><i class="fa-brands fa-github"></i> Sign In</button>
-        <div id="user-profile-badge" class="hidden" style="display: flex; align-items: center; gap: 0.5rem;">
-          <img id="logged-in-avatar" src="" alt="Avatar" style="width: 24px; height: 24px; border-radius: 50%;">
-          <span id="logged-in-username" style="font-size: 0.9rem; font-weight: 500;"></span>
-          <button id="logout-btn" class="btn btn-icon btn-sm" title="Sign Out"><i class="fa-solid fa-sign-out-alt"></i></button>
+        <button id="login-btn" class="btn btn-ghost btn-sm"><i class="fa-brands fa-github"></i> Sign in</button>
+        <div id="user-profile-badge" class="user-badge hidden">
+          <img id="logged-in-avatar" src="" alt="Your avatar">
+          <span id="logged-in-username"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-icon btn-sm" title="Sign out"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
       </div>
     </header>
 
-    <!-- Main Content Area -->
     <main class="app-main">
-      
-      <!-- Input Panel -->
-      <section class="search-section card">
-        <div class="card-glow"></div>
-        <h2>Analyze GitHub Profile</h2>
-        <p class="section-desc">Analyze repositories, languages, followers, and compute advanced developer insight scores.</p>
-        
-        <form id="search-form" class="search-bar">
-          <i class="fa-solid fa-magnifying-glass search-icon"></i>
-          <input type="text" id="username-input" placeholder="Enter GitHub username (e.g., torvalds, gaearon)..." required autocomplete="off">
-          <button type="submit" class="btn btn-primary">
-            <span>Analyze</span>
-            <i class="fa-solid fa-bolt"></i>
-          </button>
-        </form>
 
-        <div id="loading" class="loading-spinner hidden">
-          <div class="spinner"></div>
-          <span class="loading-text">Scanning GitHub Profile & Repositories...</span>
-        </div>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-rings" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow">Developer intelligence · live GitHub scan</div>
+          <h1>Chart any developer's footprint across the open-source sky.</h1>
+          <p class="hero-sub">Scan repositories, languages, and reach, score it into a single capability signal, and put two developers on the same radar.</p>
 
-        <div id="error-message" class="error-banner hidden">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span id="error-text">GitHub user not found.</span>
+          <form id="search-form" class="search-bar">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="username-input" placeholder="Enter a GitHub username — torvalds, gaearon, sindresorhus" required autocomplete="off">
+            <button type="submit" class="btn btn-primary"><span>Analyze</span> <i class="fa-solid fa-arrow-right"></i></button>
+          </form>
+
+          <div class="samples" id="sample-chips">
+            <span class="muted-label">Try</span>
+            <button class="chip" data-user="torvalds">torvalds</button>
+            <button class="chip" data-user="gaearon">gaearon</button>
+            <button class="chip" data-user="sindresorhus">sindresorhus</button>
+            <button class="chip" data-user="antfu">antfu</button>
+          </div>
+
+          <div id="loading" class="loading-spinner hidden">
+            <div class="spinner"></div>
+            <span class="loading-text">Scanning GitHub profile &amp; repositories…</span>
+          </div>
+          <div id="error-message" class="error-banner hidden">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="error-text">GitHub user not found.</span>
+          </div>
         </div>
       </section>
 
-      <!-- Dashboard Layout Grid -->
+      <!-- Dashboard -->
       <div class="dashboard-grid">
-        
-        <!-- Left: Stored Profiles Grid -->
-        <section class="profiles-list-section card">
-          <div class="card-glow"></div>
+
+        <!-- Left: tracked profiles -->
+        <aside class="profiles-list-section panel">
           <div class="section-header">
-            <h3>Analyzed Profiles</h3>
-            <button id="compare-btn" class="btn btn-outline btn-sm hidden">
-              <i class="fa-solid fa-columns"></i> Compare Selected (<span id="compare-count">0</span>)
+            <h3>Tracked profiles</h3>
+            <button id="compare-btn" class="btn btn-ghost btn-sm hidden">
+              <i class="fa-solid fa-code-compare"></i> Compare (<span id="compare-count">0</span>)
             </button>
           </div>
+          <p class="hint" id="compare-hint">Tick two profiles to open Radar Compare.</p>
           <div id="profiles-grid" class="profiles-grid">
-            <!-- Dynamically populated profiles -->
             <div class="no-data">
-              <i class="fa-solid fa-folder-open"></i>
-              <p>No profiles analyzed yet. Search a user to begin!</p>
+              <i class="fa-solid fa-satellite-dish"></i>
+              <p>No profiles tracked yet. Analyze a developer to begin.</p>
             </div>
           </div>
-        </section>
+        </aside>
 
-        <!-- Right: Detail Panel / Report -->
-        <section class="detail-section card" id="detail-card">
-          <div class="card-glow"></div>
-          
+        <!-- Right: detail -->
+        <section class="detail-section panel" id="detail-card">
           <div id="detail-placeholder" class="detail-placeholder">
-            <i class="fa-solid fa-chart-line placeholder-icon"></i>
-            <h4>Radar Intelligence Console</h4>
-            <p>Select an analyzed profile or search for a new one to view detailed dashboards, grades, languages, and repo statistics.</p>
+            <div class="placeholder-orb" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></div>
+            <h4>Radar intelligence console</h4>
+            <p>Select a tracked profile, or analyze a new developer, to open their full dossier — grade, languages, repositories, and social web.</p>
           </div>
 
           <div id="detail-content" class="detail-content hidden">
-            <!-- Header of Details -->
+
+            <!-- Header with score ring -->
             <div class="detail-profile-header">
-              <img id="detail-avatar" src="" alt="Avatar">
+              <img id="detail-avatar" src="" alt="Profile avatar">
               <div class="detail-name-meta">
-                <div style="display: flex; align-items: center; gap: 1rem;">
-                  <h3 id="detail-fullname" style="margin: 0;">Name</h3>
-                  <button id="compare-me-btn" class="btn btn-outline btn-sm hidden" style="border-radius: 20px; padding: 0.2rem 0.8rem; font-size: 0.8rem;"><i class="fa-solid fa-code-compare"></i> Compare with me</button>
+                <div class="name-row">
+                  <h3 id="detail-fullname">Name</h3>
+                  <button id="compare-me-btn" class="btn btn-ghost btn-sm hidden"><i class="fa-solid fa-code-compare"></i> Compare with me</button>
                 </div>
                 <span id="detail-username">@username</span>
-                <p id="detail-bio">No bio description available.</p>
+                <p id="detail-bio">No bio available.</p>
               </div>
-              <div class="grade-badge-container" data-tooltip="Calculated bracket: S (1000+), A+ (500+), A (250+), B+ (100+), B (50+), C (<50)">
-                <span id="detail-grade" class="grade-badge">A+</span>
-                <span class="grade-label">Dev Grade</span>
+              <div class="score-orb" data-tooltip="Radar score: followers ×3 + repos ×1 + gists ×2 + stars ×5 + forks ×3, plus profile completeness. Ring fills toward S (1000).">
+                <div class="score-ring" id="score-ring">
+                  <div class="score-ring-inner">
+                    <span class="score-num" id="stat-score">0</span>
+                    <span class="score-ring-label">Radar score</span>
+                  </div>
+                </div>
+                <span class="grade-badge" id="detail-grade">C</span>
               </div>
             </div>
 
-            <!-- Stats Bar -->
+            <!-- Stats -->
             <div class="stats-row">
               <div class="stat-card">
                 <span class="stat-num" id="stat-repos">0</span>
-                <span class="stat-label">Repos</span>
+                <span class="stat-label">Repositories</span>
               </div>
               <div class="stat-card">
                 <span class="stat-num" id="stat-followers">0</span>
@@ -131,154 +132,203 @@
                 <span class="stat-num" id="stat-following">0</span>
                 <span class="stat-label">Following</span>
               </div>
-              <div class="stat-card" data-tooltip="Overall rating: Followers (3x) + Repos (1x) + Gists (2x) + Stars (5x) + Forks (3x)">
-                <span class="stat-num" id="stat-score">0</span>
-                <span class="stat-label">Radar Score</span>
+              <div class="stat-card">
+                <span class="stat-num" id="stat-grade-band">—</span>
+                <span class="stat-label">Grade</span>
               </div>
             </div>
 
-            <!-- Contribution Heatmap Section -->
+            <!-- Contribution activity -->
             <div class="heatmap-section">
-              <h4 style="margin: 0 0 0.5rem 0; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem;">
-                <i class="fa-regular fa-calendar-check" style="color: var(--color-accent);"></i>
-                Contribution Activity (Past Year)
-              </h4>
-              <div id="contribution-heatmap" class="heatmap-container">
-                <!-- Populated dynamically -->
-              </div>
-              <!-- GitHub Stats Cards -->
-              <div id="github-stats-cards" class="stats-cards-row">
-                <!-- Populated dynamically -->
-              </div>
+              <h4 class="block-title"><i class="fa-regular fa-calendar-check"></i> Contribution activity · past year</h4>
+              <div id="contribution-heatmap" class="heatmap-container"></div>
             </div>
 
-            <!-- Tabs Section -->
+            <!-- Tabs -->
             <div class="tabs-container">
               <div class="tab-headers">
                 <button class="tab-btn active" data-tab="languages-tab">Languages</button>
-                <button class="tab-btn" data-tab="repos-tab">Top Repos</button>
+                <button class="tab-btn" data-tab="repos-tab">Top repos</button>
                 <button class="tab-btn" data-tab="scorecard-tab">Scorecard</button>
-                <button class="tab-btn" data-tab="social-tab">Social Web</button>
+                <button class="tab-btn" data-tab="social-tab">Social web</button>
+                <button class="tab-btn" data-tab="oss-tab">Open Source <span id="oss-tab-badge" class="oss-tab-pill hidden"></span></button>
               </div>
 
-              <!-- Tab Contents -->
               <div class="tab-body">
-                
-                <!-- Languages Tab -->
+                <!-- Languages -->
                 <div class="tab-pane active" id="languages-tab">
                   <div class="languages-flex">
-                    <div class="chart-wrapper">
-                      <canvas id="languageChart"></canvas>
-                    </div>
-                    <div class="languages-list" id="languages-legend">
-                      <!-- Populated dynamically -->
-                    </div>
+                    <div class="chart-wrapper"><canvas id="languageChart" role="img" aria-label="Language composition doughnut chart"></canvas></div>
+                    <div class="languages-list" id="languages-legend"></div>
                   </div>
                 </div>
 
-                <!-- Repos Tab -->
+                <!-- Repos -->
                 <div class="tab-pane" id="repos-tab">
-                  <div class="repo-list" id="repos-container">
-                    <!-- Populated dynamically -->
-                  </div>
+                  <div class="repo-list" id="repos-container"></div>
                 </div>
 
-                <!-- Scorecard Tab -->
+                <!-- Scorecard -->
                 <div class="tab-pane" id="scorecard-tab">
                   <div class="scorecard-layout">
-                    <div class="scorecard-dial">
-                      <div class="score-circle">
-                        <span id="scorecard-number">0</span>
-                        <span class="scorecard-max">Score</span>
-                      </div>
-                    </div>
                     <div class="scorecard-details">
-                      <h4 id="scorecard-title">Open Source Enthusiast</h4>
-                      <p id="scorecard-description">This developer shows strong engagement across public coding systems. Detailed repository breakdowns confirm solid portfolio structure and community interactions.</p>
+                      <h4 id="scorecard-title">Rising coding star</h4>
+                      <p id="scorecard-description"></p>
                       <div class="scorecard-breakdown">
-                        <h5>Score Metric Distribution</h5>
+                        <h5>Score contribution</h5>
                         <ul>
-                          <li data-tooltip="Each follower/following contributes 3 points to your overall Radar Score"><i class="fa-solid fa-users icon-color-1"></i> Followers Influence: <strong id="score-followers">0</strong></li>
-                          <li data-tooltip="Each star across all repositories contributes 5 points to your score"><i class="fa-solid fa-code icon-color-2"></i> Star Power Rating: <strong id="score-stars">0</strong></li>
-                          <li data-tooltip="Each fork of your repositories contributes 3 points to your score"><i class="fa-solid fa-code-branch icon-color-3"></i> Fork Adaptations: <strong id="score-forks">0</strong></li>
-                          <li data-tooltip="Completeness points added for: Location (+10), Bio (+10), Company (+20), Blog Link (+10)"><i class="fa-solid fa-id-card icon-color-4"></i> Profile Completeness: <strong id="score-completeness">0</strong> / 50</li>
+                          <li data-tooltip="Each follower contributes 3 points."><i class="fa-solid fa-users"></i> Followers influence <strong id="score-followers">0</strong></li>
+                          <li data-tooltip="Each star across stored repos contributes 5 points."><i class="fa-solid fa-star"></i> Star power <strong id="score-stars">0</strong></li>
+                          <li data-tooltip="Each fork contributes 3 points."><i class="fa-solid fa-code-branch"></i> Fork adaptations <strong id="score-forks">0</strong></li>
+                          <li data-tooltip="Location +10, bio +10, company +20, blog +10."><i class="fa-solid fa-id-badge"></i> Profile completeness <strong id="score-completeness">0</strong> / 50</li>
                         </ul>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Social Tab -->
+                <!-- Social -->
                 <div class="tab-pane" id="social-tab">
                   <div class="social-radar-container">
-                    <canvas id="socialGraphCanvas" width="700" height="400" style="width: 100%; height: 400px; background: #000; border: 1px solid var(--border-color);"></canvas>
-                    <p style="font-size: 0.72rem; color: var(--text-muted); text-align: center; margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">
-                      Tactical database connections & tech overlap scan
-                    </p>
+                    <canvas id="socialGraphCanvas" width="700" height="400" role="img" aria-label="Social web radar of database connections"></canvas>
+                    <p class="canvas-caption">Database connections &amp; technology overlap — hover a node to highlight, click to open.</p>
                   </div>
-                  <div class="synergy-section" style="margin-top: 1.5rem;">
-                    <h5 data-tooltip="Overlaps derived from shared repo names in our database (10x weight) and technology language configurations (2x weight)" style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color); padding-bottom: 0.25rem;">
-                      Top Synergy Nodes (Repo/Fork Overlaps)
-                    </h5>
-                    <div id="synergy-users-list" class="repo-list" style="max-height: 280px;">
-                      <!-- Dynamic list populated from server -->
-                    </div>
+                  <div class="synergy-section">
+                    <h5 class="block-title" data-tooltip="Links form on a shared repository name (100) or a direct follow (150); shared languages are a tiebreaker (5 each).">Synergy nodes</h5>
+                    <div id="synergy-users-list" class="repo-list"></div>
                   </div>
                 </div>
 
+                <!-- Open Source Contributions -->
+                <div class="tab-pane" id="oss-tab">
+                  <div id="oss-status-banner" class="oss-status-banner">
+                    <span class="oss-status-text">Open this tab to scan external open-source pull requests.</span>
+                  </div>
+
+                  <form id="oss-params-form" class="oss-params-card">
+                    <div class="oss-params-header">
+                      <h5><i class="fa-solid fa-sliders"></i> Open-source definition parameters</h5>
+                      <div class="oss-params-actions">
+                        <button type="button" id="oss-reset-btn" class="btn btn-ghost btn-sm">Reset defaults</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Apply &amp; Re-check</button>
+                      </div>
+                    </div>
+                    <div class="oss-params-grid">
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-merged-only" checked>
+                        <span>Merged PRs only</span>
+                      </label>
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-exclude-self" checked>
+                        <span>Exclude own repos</span>
+                      </label>
+                      <label class="oss-check-label">
+                        <input type="checkbox" id="oss-require-license">
+                        <span>Require repo license</span>
+                      </label>
+                      <label class="oss-field">
+                        <span>Min repo stars</span>
+                        <input type="number" id="oss-min-stars" min="0" step="1" value="10">
+                      </label>
+                      <label class="oss-field">
+                        <span>Min qualifying PRs</span>
+                        <input type="number" id="oss-min-prs" min="1" step="1" value="1">
+                      </label>
+                      <label class="oss-field">
+                        <span>Timeframe</span>
+                        <select id="oss-days">
+                          <option value="0">All time</option>
+                          <option value="180">Last 6 months</option>
+                          <option value="365">Last 1 year</option>
+                          <option value="730">Last 2 years</option>
+                        </select>
+                      </label>
+                    </div>
+                  </form>
+
+                  <div id="oss-contributions-list" class="repo-list"></div>
+                </div>
               </div>
             </div>
           </div>
         </section>
-
       </div>
 
-      <!-- Side-by-Side Comparison Modal -->
-      <div id="comparison-modal" class="modal hidden">
-        <div class="modal-content card">
-          <div class="modal-header">
-            <h3><i class="fa-solid fa-scale-balanced gradient-text"></i> Profile Comparison Matrix</h3>
-            <button class="close-modal-btn" id="close-modal">&times;</button>
+      <!-- Leaderboard -->
+      <section class="leaderboard-section panel hidden" id="leaderboard-section">
+        <div class="section-header">
+          <h3><i class="fa-solid fa-ranking-star"></i> Leaderboard</h3>
+          <div class="lb-filters" id="lb-filters">
+            <button class="lb-chip active" data-grade="all">All</button>
+            <button class="lb-chip" data-grade="S">S</button>
+            <button class="lb-chip" data-grade="A+">A+</button>
+            <button class="lb-chip" data-grade="A">A</button>
+            <button class="lb-chip" data-grade="B+">B+</button>
+            <button class="lb-chip" data-grade="B">B</button>
+            <button class="lb-chip" data-grade="C">C</button>
           </div>
-          <div class="comparison-grid">
-            <div class="comparison-col" id="compare-col-1">
-              <!-- Dynamically rendered profile comparison -->
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th class="lb-rank">#</th>
+                <th class="lb-dev">Developer</th>
+                <th class="lb-grade">Grade</th>
+                <th class="lb-sortable" data-sort="developer_score">Radar score <i class="fa-solid fa-sort"></i></th>
+                <th class="lb-sortable lb-secondary" data-sort="followers">Followers <i class="fa-solid fa-sort"></i></th>
+                <th class="lb-sortable lb-secondary" data-sort="public_repos">Repos <i class="fa-solid fa-sort"></i></th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Radar Compare modal -->
+      <div id="comparison-modal" class="modal hidden">
+        <div class="modal-content panel">
+          <div class="modal-header">
+            <h3><i class="fa-solid fa-satellite-dish"></i> Radar Compare</h3>
+            <button class="close-modal-btn" id="close-modal" aria-label="Close">&times;</button>
+          </div>
+          <div class="compare-layout">
+            <div class="compare-radar-wrap">
+              <div class="compare-legend" id="compare-legend"></div>
+              <div class="cwrap"><canvas id="compareRadar" role="img" aria-label="Radar comparison of two developers across six normalized axes"></canvas></div>
+              <p class="verdict" id="compare-verdict"></p>
             </div>
-            <div class="comparison-vs">VS</div>
-            <div class="comparison-col" id="compare-col-2">
-              <!-- Dynamically rendered profile comparison -->
+            <div class="comparison-grid">
+              <div class="comparison-col" id="compare-col-1"></div>
+              <div class="comparison-col" id="compare-col-2"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Auth Modal -->
+      <!-- Auth modal -->
       <div id="auth-modal" class="modal hidden">
-        <div class="modal-content card" style="max-width: 400px; text-align: center;">
+        <div class="modal-content panel auth-modal-content">
           <div class="modal-header">
-            <h3><i class="fa-solid fa-lock gradient-text"></i> Authenticate</h3>
-            <button class="close-modal-btn" id="close-auth-modal">&times;</button>
+            <h3><i class="fa-solid fa-key"></i> Connect GitHub</h3>
+            <button class="close-modal-btn" id="close-auth-modal" aria-label="Close">&times;</button>
           </div>
-          <div style="padding: 1.5rem;">
-            <p style="margin-bottom: 1.5rem; color: var(--text-muted); font-size: 0.9rem;">Sign in to bypass rate limits and access personalized features like "Compare with me".</p>
-            <button id="oauth-login-btn" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">
-              <i class="fa-brands fa-github"></i> Sign in with GitHub
-            </button>
-            <div style="margin: 1rem 0; color: var(--text-muted); font-size: 0.8rem;">OR</div>
-            <div style="text-align: left;">
-              <label for="pat-input" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem; display: block;">Paste Personal Access Token</label>
-              <input type="password" id="pat-input" placeholder="ghp_xxxxxxxxxxxx" class="form-control" style="width: 100%; padding: 0.5rem; margin-bottom: 0.5rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: #fff; border-radius: 4px;">
-              <button id="pat-login-btn" class="btn btn-secondary" style="width: 100%;">Save Token</button>
-            </div>
+          <div class="auth-body">
+            <p>Sign in to lift rate limits and unlock "Compare with me".</p>
+            <button id="oauth-login-btn" class="btn btn-primary btn-block"><i class="fa-brands fa-github"></i> Sign in with GitHub</button>
+            <div class="auth-divider"><span>or</span></div>
+            <label for="pat-input">Paste a personal access token</label>
+            <input type="password" id="pat-input" placeholder="ghp_••••••••••••" class="form-control">
+            <button id="pat-login-btn" class="btn btn-ghost btn-block">Save token</button>
           </div>
         </div>
       </div>
 
     </main>
 
-    <!-- Footer -->
     <footer class="app-footer">
-      <p>&copy; 2026 Git Radar. Developed with <i class="fa-solid fa-heart accent-text"></i>. Professional Grade Developer Analysis Platform.</p>
+      <span>GitRadar · developer intelligence</span>
+      <span>Scores are a heuristic signal, not a verdict on anyone's work.</span>
     </footer>
   </div>
 

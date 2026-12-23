@@ -423,6 +423,97 @@ app.delete('/api/profiles/:username', async (req, res) => {
   }
 });
 
+// ENDPOINT: Check Open Source Contributions with configurable definition parameters
+app.get('/api/oss/:username', async (req, res) => {
+  const username = req.params.username.trim().toLowerCase();
+  if (!username || !/^[a-z0-9-]+$/i.test(username)) {
+    return res.status(400).json({ error: 'Valid GitHub username is required' });
+  }
+
+  const mergedOnly = req.query.mergedOnly !== 'false';
+  const excludeSelf = req.query.excludeSelf !== 'false';
+  const requireLicense = req.query.requireLicense === 'true';
+  const parsedStars = parseInt(req.query.minStars ?? '10', 10);
+  const minStars = Number.isNaN(parsedStars) ? 10 : Math.max(0, parsedStars);
+  const parsedPrs = parseInt(req.query.minPrs ?? '1', 10);
+  const minPrs = Number.isNaN(parsedPrs) ? 1 : Math.max(1, parsedPrs);
+  const parsedDays = parseInt(req.query.days ?? '0', 10);
+  const days = Number.isNaN(parsedDays) ? 0 : Math.max(0, parsedDays);
+
+  const githubConfig = getGithubConfig(req);
+  const queryParts = ['type:pr', `author:${username}`, 'is:public'];
+  if (mergedOnly) queryParts.push('is:merged');
+  if (excludeSelf) queryParts.push(`-user:${username}`);
+  if (days > 0) {
+    const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    queryParts.push(`created:>=${since}`);
+  }
+
+  try {
+    const searchUrl = `https://api.github.com/search/issues?q=${encodeURIComponent(queryParts.join(' '))}&sort=updated&order=desc&per_page=50`;
+    const searchRes = await axios.get(searchUrl, githubConfig);
+    const items = searchRes.data?.items || [];
+
+    const uniqueRepoUrls = Array.from(new Set(items.map(it => it.repository_url).filter(Boolean))).slice(0, 20);
+    const repoMetaMap = {};
+    await Promise.allSettled(
+      uniqueRepoUrls.map(async (repoUrl) => {
+        const r = await axios.get(repoUrl, githubConfig);
+        const d = r.data;
+        const spdx = d.license && d.license.spdx_id && d.license.spdx_id !== 'NOASSERTION' ? d.license.spdx_id : null;
+        repoMetaMap[repoUrl] = {
+          full_name: d.full_name,
+          stars: d.stargazers_count || 0,
+          language: d.language || 'Unknown',
+          license: spdx,
+          html_url: d.html_url
+        };
+      })
+    );
+
+    const contributions = [];
+    for (const item of items) {
+      const meta = repoMetaMap[item.repository_url];
+      if (!meta) continue;
+      if (meta.stars < minStars) continue;
+      if (requireLicense && !meta.license) continue;
+      contributions.push({
+        title: item.title,
+        html_url: item.html_url,
+        state: item.state,
+        merged: Boolean(item.pull_request && item.pull_request.merged_at),
+        created_at: item.created_at,
+        closed_at: item.closed_at,
+        repo_full_name: meta.full_name,
+        repo_stars: meta.stars,
+        repo_language: meta.language,
+        repo_license: meta.license,
+        repo_url: meta.html_url
+      });
+    }
+
+    const uniqueRepos = new Set(contributions.map(c => c.repo_full_name));
+    res.json({
+      username,
+      qualifies: contributions.length >= minPrs,
+      total_qualifying_prs: contributions.length,
+      total_search_hits: searchRes.data?.total_count || 0,
+      unique_repos_count: uniqueRepos.size,
+      params: { mergedOnly, excludeSelf, requireLicense, minStars, minPrs, days },
+      contributions
+    });
+  } catch (error) {
+    const status = error.response?.status;
+    if (status === 403 || status === 429) {
+      return res.status(429).json({
+        error: 'GitHub Search API rate limit reached. Sign in with GitHub or add a personal access token to check open-source contributions.'
+      });
+    }
+    console.error(`❌ API: Error checking OSS contributions for ${username}:`, error.message);
+    res.status(500).json({ error: 'Failed to check open-source contributions.' });
+  }
+});
+
 // Start backend server
 app.listen(PORT, async () => {
   console.log(`🚀 Server: Radar running on port http://localhost:${PORT}`);
