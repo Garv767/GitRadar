@@ -8,6 +8,16 @@ const db = require('./db');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// In-memory fallback store when PostgreSQL/MySQL is unreachable
+let dbAvailable = true;
+const memProfiles = new Map(); // username -> { profile, top_repositories, languages }
+let memNextId = 1;
+
+function isDbConnError(err) {
+  const code = err && err.code;
+  return ['ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'EHOSTUNREACH'].includes(code);
+}
+
 // Enable CORS and JSON parsing
 app.use(cors());
 app.use(express.json());
@@ -263,93 +273,106 @@ app.post('/api/analyze/:username', async (req, res) => {
 
     const devGrade = calculateDeveloperGrade(devScore);
 
-    // 3. Database Sync Transactional Logic
-    // Clean up existing entry if it exists (cascade will handle child tables)
-    await db.query('DELETE FROM rr_profiles WHERE username = ?', [username]);
-
-    // Insert new profile
-    let insertProfileSql;
-    if (db.isPostgres) {
-      insertProfileSql = `
-        INSERT INTO rr_profiles 
-        (username, name, avatar_url, bio, public_repos, public_gists, followers, following, location, company, blog, github_created_at, developer_score, developer_grade)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-        RETURNING id
-      `;
-    } else {
-      insertProfileSql = `
-        INSERT INTO rr_profiles 
-        (username, name, avatar_url, bio, public_repos, public_gists, followers, following, location, company, blog, github_created_at, developer_score, developer_grade)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
-    }
-
-    const profileParams = [
-      username,
-      u.name || null,
-      u.avatar_url || null,
-      u.bio || null,
-      u.public_repos || 0,
-      u.public_gists || 0,
-      u.followers || 0,
-      u.following || 0,
-      u.location || null,
-      u.company || null,
-      u.blog || null,
-      u.created_at || null,
-      devScore,
-      devGrade
-    ];
-
+    // 3. Database Sync (with in-memory fallback if DB is unreachable)
     let profileId;
-    if (db.isPostgres) {
-      const res = await db.query(insertProfileSql, profileParams);
-      profileId = res[0].id;
-    } else {
-      const res = await db.query(insertProfileSql, profileParams);
-      // In mysql2, res can have insertId depending on pool structure.
-      // Let's query the ID to make it 100% dialect safe!
-      const checkProfile = await db.query('SELECT id FROM rr_profiles WHERE username = ?', [username]);
-      profileId = checkProfile[0].id;
+    let synergyUsers = [];
+
+    if (dbAvailable) {
+      try {
+        await db.query('DELETE FROM rr_profiles WHERE username = ?', [username]);
+
+        let insertProfileSql;
+        if (db.isPostgres) {
+          insertProfileSql = `
+            INSERT INTO rr_profiles 
+            (username, name, avatar_url, bio, public_repos, public_gists, followers, following, location, company, blog, github_created_at, developer_score, developer_grade)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+            RETURNING id
+          `;
+        } else {
+          insertProfileSql = `
+            INSERT INTO rr_profiles 
+            (username, name, avatar_url, bio, public_repos, public_gists, followers, following, location, company, blog, github_created_at, developer_score, developer_grade)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `;
+        }
+
+        const profileParams = [
+          username,
+          u.name || null,
+          u.avatar_url || null,
+          u.bio || null,
+          u.public_repos || 0,
+          u.public_gists || 0,
+          u.followers || 0,
+          u.following || 0,
+          u.location || null,
+          u.company || null,
+          u.blog || null,
+          u.created_at || null,
+          devScore,
+          devGrade
+        ];
+
+        if (db.isPostgres) {
+          const dbRes = await db.query(insertProfileSql, profileParams);
+          profileId = dbRes[0].id;
+        } else {
+          await db.query(insertProfileSql, profileParams);
+          const checkProfile = await db.query('SELECT id FROM rr_profiles WHERE username = ?', [username]);
+          profileId = checkProfile[0].id;
+        }
+
+        for (const repo of topRepos) {
+          await db.query(
+            'INSERT INTO rr_repositories (profile_id, repo_name, stars, forks, language, html_url) VALUES (?, ?, ?, ?, ?, ?)',
+            [profileId, repo.name, repo.stars, repo.forks, repo.language, repo.html_url]
+          );
+        }
+
+        for (const lang of computedLanguages) {
+          await db.query(
+            'INSERT INTO rr_languages (profile_id, language, bytes_count, percentage) VALUES (?, ?, ?, ?)',
+            [profileId, lang.language, lang.bytes_count, lang.percentage]
+          );
+        }
+
+        synergyUsers = await calculateSynergy(profileId, username, githubConfig);
+      } catch (dbErr) {
+        if (!isDbConnError(dbErr)) throw dbErr;
+        dbAvailable = false;
+        console.warn('⚠️ DB unreachable during analyze; switching to in-memory store:', dbErr.message);
+      }
     }
 
-    // Insert Top Repositories
-    for (const repo of topRepos) {
-      await db.query(
-        'INSERT INTO rr_repositories (profile_id, repo_name, stars, forks, language, html_url) VALUES (?, ?, ?, ?, ?, ?)',
-        [profileId, repo.name, repo.stars, repo.forks, repo.language, repo.html_url]
-      );
-    }
+    const profileObj = {
+      id: profileId || (memProfiles.get(username)?.profile?.id || memNextId++),
+      username,
+      name: u.name,
+      avatar_url: u.avatar_url,
+      bio: u.bio,
+      public_repos: u.public_repos,
+      public_gists: u.public_gists,
+      followers: u.followers,
+      following: u.following,
+      location: u.location,
+      company: u.company,
+      blog: u.blog,
+      github_created_at: u.created_at,
+      developer_score: devScore,
+      developer_grade: devGrade
+    };
 
-    // Insert Language breakdown
-    for (const lang of computedLanguages) {
-      await db.query(
-        'INSERT INTO rr_languages (profile_id, language, bytes_count, percentage) VALUES (?, ?, ?, ?)',
-        [profileId, lang.language, lang.bytes_count, lang.percentage]
-      );
+    if (!dbAvailable) {
+      memProfiles.set(username, {
+        profile: profileObj,
+        top_repositories: topRepos,
+        languages: computedLanguages
+      });
     }
-
-    // Calculate synergy users beautifully
-    const synergyUsers = await calculateSynergy(profileId, username, githubConfig);
 
     const payload = {
-      profile: {
-        id: profileId,
-        username,
-        name: u.name,
-        avatar_url: u.avatar_url,
-        bio: u.bio,
-        public_repos: u.public_repos,
-        public_gists: u.public_gists,
-        followers: u.followers,
-        following: u.following,
-        location: u.location,
-        company: u.company,
-        blog: u.blog,
-        github_created_at: u.created_at,
-        developer_score: devScore,
-        developer_grade: devGrade
-      },
+      profile: profileObj,
       top_repositories: topRepos,
       languages: computedLanguages,
       synergy_users: synergyUsers
@@ -366,10 +389,21 @@ app.post('/api/analyze/:username', async (req, res) => {
 
 // ENDPOINT: Get All Analyzed Profiles
 app.get('/api/profiles', async (req, res) => {
+  if (!dbAvailable) {
+    const profiles = Array.from(memProfiles.values())
+      .map(v => v.profile)
+      .sort((a, b) => (b.developer_score || 0) - (a.developer_score || 0));
+    return res.json(profiles);
+  }
   try {
     const profiles = await db.query('SELECT * FROM rr_profiles ORDER BY developer_score DESC');
     res.json(profiles);
   } catch (error) {
+    if (isDbConnError(error)) {
+      dbAvailable = false;
+      console.warn('⚠️ DB unreachable; serving empty/in-memory profiles list:', error.message);
+      return res.json([]);
+    }
     console.error('❌ API: Error fetching profiles:', error.message);
     res.status(500).json({ error: 'Database query error.' });
   }
@@ -379,6 +413,12 @@ app.get('/api/profiles', async (req, res) => {
 app.get('/api/profiles/:username', async (req, res) => {
   const username = req.params.username.trim().toLowerCase();
   const githubConfig = getGithubConfig(req);
+
+  if (!dbAvailable) {
+    const entry = memProfiles.get(username);
+    if (!entry) return res.status(404).json({ error: `Profile "${username}" not analyzed yet.` });
+    return res.json(Object.assign({}, entry, { synergy_users: [] }));
+  }
 
   try {
     const profileRows = await db.query('SELECT * FROM rr_profiles WHERE username = ?', [username]);
@@ -400,6 +440,10 @@ app.get('/api/profiles/:username', async (req, res) => {
       synergy_users: synergyUsers
     });
   } catch (error) {
+    if (isDbConnError(error)) {
+      dbAvailable = false;
+      return res.status(404).json({ error: `Profile "${username}" not analyzed yet.` });
+    }
     console.error(`❌ API: Error fetching profile detail for ${username}:`, error.message);
     res.status(500).json({ error: 'Database query error.' });
   }
@@ -408,6 +452,12 @@ app.get('/api/profiles/:username', async (req, res) => {
 // ENDPOINT: Delete Profile from DB
 app.delete('/api/profiles/:username', async (req, res) => {
   const username = req.params.username.trim().toLowerCase();
+
+  if (!dbAvailable) {
+    if (!memProfiles.has(username)) return res.status(404).json({ error: `Profile "${username}" not found.` });
+    memProfiles.delete(username);
+    return res.json({ message: `Successfully deleted profile analysis for ${username}.` });
+  }
 
   try {
     const profileRows = await db.query('SELECT * FROM rr_profiles WHERE username = ?', [username]);
